@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SEO Agent — AI-powered SEO Audit Tool
 
-## Getting Started
+Локальный MVP для технического SEO-аудита: приложение собирает данные Screaming Frog и Яндекс Вебмастера, выполняет программные проверки и формирует структурированный отчёт с помощью Alice AI LLM. Результат можно скачать в Excel.
 
-First, run the development server:
+## Возможности
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Сканирование сайта через Screaming Frog SEO Spider CLI с лимитом 50 URL.
+- Проверка кодов ответа, indexability, отсутствующих и повторяющихся Title, Description и H1, canonical и внутренних ссылок.
+- Получение доступных данных Яндекс Вебмастера и сопоставление его исторических URL с текущей выборкой обхода.
+- AI-отчёт с фактами, интерпретациями, действиями, приоритетом, источником и уверенностью.
+- Локальный предварительный контроль стоимости AI-запроса и учёт фактически возвращённых токенов.
+- Экспорт сводки, AI-анализа и проблемных URL в Excel; отображение ошибок отдельных этапов.
+
+## Архитектура
+
+```text
+URL → Screaming Frog → CSV parsing → deterministic SEO checks
+    → Yandex Webmaster → normalization → cross-analysis → AI budget check
+    → Alice AI LLM → structured SEO report → Excel export
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+В нейросеть передаётся компактный JSON с агрегатами и ограниченными примерами, а не исходный CSV целиком. Программные результаты отделены от AI-интерпретаций. Инструкции требуют опираться на имеющиеся данные, учитывать ограниченную выборку и исторический характер данных Яндекса; ответ проверяется по структуре. Это снижает риск необоснованных выводов, но не гарантирует фактологическую корректность каждого вывода.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Стек: Next.js, TypeScript, React, Tailwind CSS, Screaming Frog SEO Spider CLI, Yandex Webmaster API, Yandex AI Studio, Alice AI LLM и ExcelJS.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Локальный запуск
 
-## Learn More
+1. Клонируйте репозиторий и перейдите в его папку.
+2. Установите зависимости: `npm ci`.
+3. Создайте `.env.local` на основе `.env.example` и укажите собственные credentials Яндекс Вебмастера и Yandex AI Studio, включая Folder ID.
+4. Установите стороннее приложение Screaming Frog SEO Spider и укажите путь к CLI в `SCREAMING_FROG_CLI`. Для используемого CLI-режима необходима собственная лицензия; установочные файлы и лицензионные данные в репозиторий не входят.
+5. Создайте собственную конфигурацию Screaming Frog с ограничением 50 URL и сохраните её как `config/screaming-frog-50.seospiderconfig`. Локальная конфигурация исключена из Git, так как может содержать чувствительные настройки.
+6. Выполните `npm run dev` и откройте [localhost:3000](http://localhost:3000).
 
-To learn more about Next.js, take a look at the following resources:
+Точная последовательность сохранения конфигурации и расположение настройки лимита в интерфейсе Screaming Frog зависят от версии программы и здесь не подтверждены. Проверьте их в документации установленной версии. Вспомогательные endpoints `/api/yandex-webmaster/data` и `/api/yandex-webmaster/normalized` принимают домен в query-параметре `hostname`; без него возвращается ошибка. Endpoint `/api/yandex-webmaster/test` без домена проверяет подключение аккаунта, а с `hostname` также ищет сайт.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Переменные бюджета и цен в `.env.example` задают локальные значения по умолчанию. Запросы к AI API могут тарифицироваться на аккаунте пользователя; внутренний лимит приложения не заменяет контроль расходов у провайдера. `AI_DEBUG` следует оставлять выключенным при обычной работе: debug-ответы могут содержать данные аудита.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Ограничения
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Проект предназначен для локального запуска и находится на стадии MVP. Технический crawl ограничен текущей выборкой в 50 URL и не описывает сайт целиком. Яндекс Вебмастер предоставляет сведения только о сайтах, к которым подключённый аккаунт имеет доступ; часть сведений историческая. AI-рекомендации требуют экспертной проверки. Полный обход больших сайтов, пакетная обработка и автоматическая фактологическая проверка каждого вывода LLM не реализованы.

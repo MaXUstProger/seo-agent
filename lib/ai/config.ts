@@ -1,0 +1,1 @@
+export const YANDEX_AI_MAX_OUTPUT_TOKENS = 4000;
